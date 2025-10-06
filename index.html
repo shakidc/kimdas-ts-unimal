@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorium Kimia Interaktif: Sistem Periodik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Soothing Neutrals -->
+    <!-- Application Structure Plan: Aplikasi ini dirancang dengan struktur tematik non-linear yang dapat diakses melalui bilah navigasi tetap. Strukturnya adalah: 1) Beranda (pengantar), 2) Jelajah Tabel Periodik (komponen interaktif utama), 3) Konsep Inti (penjelasan mendalam melalui tab), 4) Tren Periodik (visualisasi data dinamis dengan Chart.js), dan 5) Uji Pemahaman (latihan soal). Struktur ini dipilih untuk memfasilitasi eksplorasi mandiri. Pengguna dapat langsung berinteraksi dengan tabel periodik, mendalami konsep jika perlu, atau memvisualisasikan tren data, memberikan fleksibilitas belajar yang lebih baik daripada format slide linier. -->
+    <!-- Visualization & Content Choices: 1. Tabel Periodik -> Goal: Organize/Inform -> Method: HTML/CSS Grid -> Interaction: Klik pada unsur menampilkan detail (modal), tombol filter menyorot blok/golongan. Justification: Representasi paling intuitif dan interaktif. 2. Sejarah -> Goal: Inform -> Method: Timeline HTML/CSS -> Justification: Lebih visual menarik daripada daftar. 3. Konsep -> Goal: Explain -> Method: Tabbed content -> Justification: Memecah informasi kompleks menjadi bagian-bagian yang mudah dicerna. 4. Tren Periodik -> Goal: Compare/Change -> Method: Bar Chart (Chart.js/Canvas) -> Interaction: Dropdown untuk memilih tren dan periode/golongan, chart diperbarui secara dinamis. Justification: Visualisasi data dinamis jauh lebih efektif daripada gambar statis untuk menunjukkan pola. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F8F7F4; color: #403d39; }
+        .nav-link { transition: color 0.3s, border-color 0.3s; }
+        .nav-link.active, .nav-link:hover { color: #81b29a; border-bottom-color: #81b29a; }
+        .btn-primary { background-color: #81b29a; color: white; transition: background-color 0.3s; }
+        .btn-primary:hover { background-color: #6a9c89; }
+        .element-cell { transition: all 0.2s ease-in-out; border: 1px solid #dcdcdc; }
+        .element-cell:hover { transform: scale(1.1); z-index: 10; border-color: #81b29a; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .highlight-s { background-color: #f4a26120; border-color: #f4a261; }
+        .highlight-p { background-color: #e76f5120; border-color: #e76f51; }
+        .highlight-d { background-color: #2a9d8f20; border-color: #2a9d8f; }
+        .highlight-f { background-color: #26465320; border-color: #264653; }
+        .highlight-alkali { background-color: #e6394620; border-color: #e63946; }
+        .highlight-alkaline-earth { background-color: #f1faee20; border-color: #a8dadc; }
+        .highlight-halogen { background-color: #457b9d20; border-color: #457b9d; }
+        .highlight-noble-gas { background-color: #1d355720; border-color: #1d3557; }
+        .chart-container { position: relative; width: 100%; max-width: 800px; margin-left: auto; margin-right: auto; height: 350px; max-height: 50vh; }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-800">🧪 Lab Kimia Interaktif</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#beranda" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Beranda</a>
+                        <a href="#jelajah" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Jelajah Tabel</a>
+                        <a href="#konsep" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Konsep Inti</a>
+                        <a href="#tren" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Tren Periodik</a>
+                        <a href="#latihan" class="nav-link px-3 py-2 text-sm font-medium text-gray-600 border-b-2 border-transparent">Uji Pemahaman</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="beranda" class="py-20 md:py-28">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-gray-900">Memahami Dunia Unsur</h1>
+                <p class="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-gray-600">Sistem Periodik dan Hubungan Ajaibnya dengan Konfigurasi Elektron.</p>
+                <div class="mt-8 max-w-3xl mx-auto bg-white/50 p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-800">Pernahkah Anda Bertanya-tanya?</h2>
+                    <p class="text-gray-700">❓ Mengapa Emas (Au) berkilau indah, sementara Oksigen (O₂) berupa gas?</p>
+                    <p class="mt-2 text-gray-700">❓ Mengapa Hidrogen Sianida (HCN) beracun, dan Nikel (Ni) tahan terhadap korosi?</p>
+                    <p class="mt-6 font-medium">Hari ini, kita akan membongkar rahasia di balik keteraturan alam semesta dengan menjelajahi "Peta Harta Karun" para unsur: Sistem Periodik!</p>
+                </div>
+                <a href="#jelajah" class="mt-10 inline-block btn-primary font-bold py-3 px-8 rounded-lg text-lg">Mulai Jelajahi</a>
+            </div>
+        </section>
+
+        <section id="jelajah" class="py-16 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Jelajahi Tabel Periodik</h2>
+                    <p class="mt-2 max-w-2xl mx-auto text-lg text-gray-600">Klik pada sebuah unsur untuk melihat detailnya, atau gunakan filter untuk menyorot kelompok unsur tertentu. Interaksi ini membantu Anda memahami struktur dan pengelompokan dalam tabel periodik.</p>
+                </div>
+                <div class="flex flex-wrap justify-center gap-2 mb-8">
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="all">Tampilkan Semua</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="s">Blok s</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="p">Blok p</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="d">Blok d</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="f">Blok f</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="alkali">Logam Alkali</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="halogen">Halogen</button>
+                    <button class="filter-btn py-2 px-4 rounded-md text-sm font-medium bg-gray-200 text-gray-800 hover:bg-gray-300" data-filter="noble-gas">Gas Mulia</button>
+                </div>
+                <div id="periodic-table-container" class="max-w-7xl mx-auto overflow-x-auto"></div>
+            </div>
+        </section>
+
+        <section id="konsep" class="py-16">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Konsep Inti</h2>
+                    <p class="mt-2 max-w-2xl mx-auto text-lg text-gray-600">Di balik keteraturan tabel periodik, terdapat prinsip-prinsip dasar yang fundamental. Bagian ini menjelaskan pilar-pilar utama: sejarah penemuan, aturan konfigurasi elektron, dan hubungan erat keduanya.</p>
+                </div>
+                <div class="max-w-4xl mx-auto">
+                    <div class="mb-4 border-b border-gray-200">
+                        <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="konsep-tabs">
+                            <li class="mr-2"><button class="tab-btn inline-block p-4 border-b-2 rounded-t-lg" data-tab="sejarah">Sejarah</button></li>
+                            <li class="mr-2"><button class="tab-btn inline-block p-4 border-b-2 rounded-t-lg" data-tab="konfigurasi">Konfigurasi Elektron</button></li>
+                            <li class="mr-2"><button class="tab-btn inline-block p-4 border-b-2 rounded-t-lg" data-tab="hubungan">Hubungan Erat</button></li>
+                        </ul>
+                    </div>
+                    <div id="konsep-content" class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <div id="sejarah-content" class="tab-pane"></div>
+                        <div id="konfigurasi-content" class="hidden tab-pane"></div>
+                        <div id="hubungan-content" class="hidden tab-pane"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tren" class="py-16 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Visualisasi Tren Periodik</h2>
+                    <p class="mt-2 max-w-2xl mx-auto text-lg text-gray-600">Sifat-sifat unsur menunjukkan pola yang dapat diprediksi. Gunakan kontrol di bawah untuk memvisualisasikan tren seperti jari-jari atom dan energi ionisasi. Lihat bagaimana sifat berubah secara teratur sepanjang periode atau golongan.</p>
+                </div>
+                <div class="max-w-4xl mx-auto bg-gray-50 p-6 rounded-lg shadow-sm border border-gray-200">
+                    <div class="flex flex-col md:flex-row gap-4 mb-6">
+                        <div class="flex-1">
+                            <label for="trend-select" class="block text-sm font-medium text-gray-700">Pilih Sifat:</label>
+                            <select id="trend-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-[#81b29a] focus:border-[#81b29a] sm:text-sm rounded-md">
+                                <option value="atomicRadius">Jari-Jari Atom</option>
+                                <option value="ionizationEnergy">Energi Ionisasi</option>
+                                <option value="electronegativity">Keelektronegatifan</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label for="group-period-select" class="block text-sm font-medium text-gray-700">Tampilkan Berdasarkan:</label>
+                            <select id="group-period-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-[#81b29a] focus:border-[#81b29a] sm:text-sm rounded-md">
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trendsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="latihan" class="py-16">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Uji Pemahaman Anda</h2>
+                     <p class="mt-2 max-w-2xl mx-auto text-lg text-gray-600">Setelah menjelajahi konsep dan tren, saatnya menguji pengetahuan Anda. Coba selesaikan masalah ini untuk memperkuat pemahaman tentang hubungan antara konfigurasi elektron dan posisi unsur dalam sistem periodik.</p>
+                </div>
+                <div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-800">Soal Latihan</h3>
+                    <p class="mt-4 text-gray-700">Sebuah unsur <strong>X</strong> memiliki nomor atom <strong>35</strong>.</p>
+                    <ol class="list-decimal list-inside mt-4 space-y-2 text-gray-700">
+                        <li>Tuliskan konfigurasi elektron singkatnya!</li>
+                        <li>Berapa elektron valensinya?</li>
+                        <li>Di manakah letak unsur X dalam sistem periodik (Periode dan Golongan)?</li>
+                        <li>Bandingkan jari-jari atomnya dengan unsur Kalium (K, Z=19). Manakah yang cenderung lebih besar? Jelaskan alasanmu!</li>
+                    </ol>
+                    <div class="mt-6 text-center">
+                        <button id="show-answer-btn" class="btn-primary font-bold py-2 px-6 rounded-lg">Tampilkan Jawaban</button>
+                    </div>
+                    <div id="answer-container" class="hidden mt-6 pt-6 border-t border-gray-200">
+                        <h4 class="font-semibold text-gray-800">Jawaban & Pembahasan</h4>
+                        <p class="mt-2 text-gray-700">Unsur X (Z=35) adalah <strong>Bromin (Br)</strong>.</p>
+                        <ol class="list-decimal list-inside mt-4 space-y-2 text-sm text-gray-600">
+                            <li><strong>Konfigurasi Elektron:</strong> [Ar] 4s² 3d¹⁰ 4p⁵</li>
+                            <li><strong>Elektron Valensi:</strong> Kulit terluar adalah n=4. Jumlah elektron valensi = 2 (dari 4s) + 5 (dari 4p) = <strong>7</strong>.</li>
+                            <li><strong>Letak Unsur:</strong> Kulit terluar n=4 → <strong>PERIODE 4</strong>. Elektron valensi 7 & blok p → <strong>GOLONGAN VIIA</strong>.</li>
+                            <li><strong>Perbandingan Jari-Jari:</strong> Kalium (K) berada di Periode 4, Golongan IA. Bromin (Br) di Periode 4, Golongan VIIA. Dalam satu periode, jari-jari atom mengecil dari kiri ke kanan karena tarikan inti yang lebih kuat. Maka, <strong>jari-jari atom K > Br</strong>.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>&copy; 2025 Laboratorium Kimia Interaktif. Dibuat untuk tujuan pendidikan.</p>
+            <p class="mt-1">Disadur dari materi ajar Sistem Periodik & Konfigurasi Elektron.</p>
+        </div>
+    </footer>
+    
+    <div id="element-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full relative">
+            <button id="close-modal-btn" class="absolute top-2 right-2 text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            <div id="modal-content" class="p-6"></div>
+        </div>
+    </div>
+
+    <script>
+        const periodicTableData = [
+            {"atomicNumber": 1, "symbol": "H", "name": "Hidrogen", "atomicMass": "1.008", "electronConfiguration": "1s¹", "electronegativity": 2.2, "ionizationEnergy": 1312, "atomicRadius": 53, "group": 1, "period": 1, "block": "s", "type": "s"},
+            {"atomicNumber": 2, "symbol": "He", "name": "Helium", "atomicMass": "4.002602(2)", "electronConfiguration": "1s²", "electronegativity": null, "ionizationEnergy": 2372.3, "atomicRadius": 31, "group": 18, "period": 1, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 3, "symbol": "Li", "name": "Litium", "atomicMass": "6.94", "electronConfiguration": "[He] 2s¹", "electronegativity": 0.98, "ionizationEnergy": 520.2, "atomicRadius": 167, "group": 1, "period": 2, "block": "s", "type": "alkali"},
+            {"atomicNumber": 4, "symbol": "Be", "name": "Berilium", "atomicMass": "9.0121831(5)", "electronConfiguration": "[He] 2s²", "electronegativity": 1.57, "ionizationEnergy": 899.5, "atomicRadius": 112, "group": 2, "period": 2, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 5, "symbol": "B", "name": "Boron", "atomicMass": "10.81", "electronConfiguration": "[He] 2s² 2p¹", "electronegativity": 2.04, "ionizationEnergy": 800.6, "atomicRadius": 87, "group": 13, "period": 2, "block": "p", "type": "p"},
+            {"atomicNumber": 6, "symbol": "C", "name": "Karbon", "atomicMass": "12.011", "electronConfiguration": "[He] 2s² 2p²", "electronegativity": 2.55, "ionizationEnergy": 1086.5, "atomicRadius": 67, "group": 14, "period": 2, "block": "p", "type": "p"},
+            {"atomicNumber": 7, "symbol": "N", "name": "Nitrogen", "atomicMass": "14.007", "electronConfiguration": "[He] 2s² 2p³", "electronegativity": 3.04, "ionizationEnergy": 1402.3, "atomicRadius": 56, "group": 15, "period": 2, "block": "p", "type": "p"},
+            {"atomicNumber": 8, "symbol": "O", "name": "Oksigen", "atomicMass": "15.999", "electronConfiguration": "[He] 2s² 2p⁴", "electronegativity": 3.44, "ionizationEnergy": 1313.9, "atomicRadius": 48, "group": 16, "period": 2, "block": "p", "type": "p"},
+            {"atomicNumber": 9, "symbol": "F", "name": "Fluorin", "atomicMass": "18.998403163(6)", "electronConfiguration": "[He] 2s² 2p⁵", "electronegativity": 3.98, "ionizationEnergy": 1681, "atomicRadius": 42, "group": 17, "period": 2, "block": "p", "type": "halogen"},
+            {"atomicNumber": 10, "symbol": "Ne", "name": "Neon", "atomicMass": "20.1797(6)", "electronConfiguration": "[He] 2s² 2p⁶", "electronegativity": null, "ionizationEnergy": 2080.7, "atomicRadius": 38, "group": 18, "period": 2, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 11, "symbol": "Na", "name": "Natrium", "atomicMass": "22.98976928(2)", "electronConfiguration": "[Ne] 3s¹", "electronegativity": 0.93, "ionizationEnergy": 495.8, "atomicRadius": 190, "group": 1, "period": 3, "block": "s", "type": "alkali"},
+            {"atomicNumber": 12, "symbol": "Mg", "name": "Magnesium", "atomicMass": "24.305", "electronConfiguration": "[Ne] 3s²", "electronegativity": 1.31, "ionizationEnergy": 737.7, "atomicRadius": 145, "group": 2, "period": 3, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 13, "symbol": "Al", "name": "Aluminium", "atomicMass": "26.9815385(7)", "electronConfiguration": "[Ne] 3s² 3p¹", "electronegativity": 1.61, "ionizationEnergy": 577.5, "atomicRadius": 118, "group": 13, "period": 3, "block": "p", "type": "p"},
+            {"atomicNumber": 14, "symbol": "Si", "name": "Silikon", "atomicMass": "28.085", "electronConfiguration": "[Ne] 3s² 3p²", "electronegativity": 1.9, "ionizationEnergy": 786.5, "atomicRadius": 111, "group": 14, "period": 3, "block": "p", "type": "p"},
+            {"atomicNumber": 15, "symbol": "P", "name": "Fosfor", "atomicMass": "30.97376200(1)", "electronConfiguration": "[Ne] 3s² 3p³", "electronegativity": 2.19, "ionizationEnergy": 1011.8, "atomicRadius": 98, "group": 15, "period": 3, "block": "p", "type": "p"},
+            {"atomicNumber": 16, "symbol": "S", "name": "Belerang", "atomicMass": "32.06", "electronConfiguration": "[Ne] 3s² 3p⁴", "electronegativity": 2.58, "ionizationEnergy": 999.6, "atomicRadius": 88, "group": 16, "period": 3, "block": "p", "type": "p"},
+            {"atomicNumber": 17, "symbol": "Cl", "name": "Klorin", "atomicMass": "35.45", "electronConfiguration": "[Ne] 3s² 3p⁵", "electronegativity": 3.16, "ionizationEnergy": 1251.2, "atomicRadius": 79, "group": 17, "period": 3, "block": "p", "type": "halogen"},
+            {"atomicNumber": 18, "symbol": "Ar", "name": "Argon", "atomicMass": "39.948(1)", "electronConfiguration": "[Ne] 3s² 3p⁶", "electronegativity": null, "ionizationEnergy": 1520.6, "atomicRadius": 71, "group": 18, "period": 3, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 19, "symbol": "K", "name": "Kalium", "atomicMass": "39.0983(1)", "electronConfiguration": "[Ar] 4s¹", "electronegativity": 0.82, "ionizationEnergy": 418.8, "atomicRadius": 243, "group": 1, "period": 4, "block": "s", "type": "alkali"},
+            {"atomicNumber": 20, "symbol": "Ca", "name": "Kalsium", "atomicMass": "40.078(4)", "electronConfiguration": "[Ar] 4s²", "electronegativity": 1, "ionizationEnergy": 589.8, "atomicRadius": 194, "group": 2, "period": 4, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 21, "symbol": "Sc", "name": "Skandium", "atomicMass": "44.955908(5)", "electronConfiguration": "[Ar] 3d¹ 4s²", "electronegativity": 1.36, "ionizationEnergy": 633.1, "atomicRadius": 184, "group": 3, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 22, "symbol": "Ti", "name": "Titanium", "atomicMass": "47.867(1)", "electronConfiguration": "[Ar] 3d² 4s²", "electronegativity": 1.54, "ionizationEnergy": 658.8, "atomicRadius": 176, "group": 4, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 23, "symbol": "V", "name": "Vanadium", "atomicMass": "50.9415(1)", "electronConfiguration": "[Ar] 3d³ 4s²", "electronegativity": 1.63, "ionizationEnergy": 650.9, "atomicRadius": 171, "group": 5, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 24, "symbol": "Cr", "name": "Kromium", "atomicMass": "51.9961(6)", "electronConfiguration": "[Ar] 3d⁵ 4s¹", "electronegativity": 1.66, "ionizationEnergy": 652.9, "atomicRadius": 166, "group": 6, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 25, "symbol": "Mn", "name": "Mangan", "atomicMass": "54.938044(3)", "electronConfiguration": "[Ar] 3d⁵ 4s²", "electronegativity": 1.55, "ionizationEnergy": 717.3, "atomicRadius": 161, "group": 7, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 26, "symbol": "Fe", "name": "Besi", "atomicMass": "55.845(2)", "electronConfiguration": "[Ar] 3d⁶ 4s²", "electronegativity": 1.83, "ionizationEnergy": 762.5, "atomicRadius": 156, "group": 8, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 27, "symbol": "Co", "name": "Kobalt", "atomicMass": "58.933194(4)", "electronConfiguration": "[Ar] 3d⁷ 4s²", "electronegativity": 1.88, "ionizationEnergy": 760.4, "atomicRadius": 152, "group": 9, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 28, "symbol": "Ni", "name": "Nikel", "atomicMass": "58.6934(4)", "electronConfiguration": "[Ar] 3d⁸ 4s²", "electronegativity": 1.91, "ionizationEnergy": 737.1, "atomicRadius": 149, "group": 10, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 29, "symbol": "Cu", "name": "Tembaga", "atomicMass": "63.546(3)", "electronConfiguration": "[Ar] 3d¹⁰ 4s¹", "electronegativity": 1.9, "ionizationEnergy": 745.5, "atomicRadius": 145, "group": 11, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 30, "symbol": "Zn", "name": "Seng", "atomicMass": "65.38(2)", "electronConfiguration": "[Ar] 3d¹⁰ 4s²", "electronegativity": 1.65, "ionizationEnergy": 906.4, "atomicRadius": 142, "group": 12, "period": 4, "block": "d", "type": "d"},
+            {"atomicNumber": 31, "symbol": "Ga", "name": "Galium", "atomicMass": "69.723(1)", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p¹", "electronegativity": 1.81, "ionizationEnergy": 578.8, "atomicRadius": 136, "group": 13, "period": 4, "block": "p", "type": "p"},
+            {"atomicNumber": 32, "symbol": "Ge", "name": "Germanium", "atomicMass": "72.630(8)", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p²", "electronegativity": 2.01, "ionizationEnergy": 762, "atomicRadius": 125, "group": 14, "period": 4, "block": "p", "type": "p"},
+            {"atomicNumber": 33, "symbol": "As", "name": "Arsen", "atomicMass": "74.921595(6)", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p³", "electronegativity": 2.18, "ionizationEnergy": 947, "atomicRadius": 114, "group": 15, "period": 4, "block": "p", "type": "p"},
+            {"atomicNumber": 34, "symbol": "Se", "name": "Selenium", "atomicMass": "78.971(8)", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p⁴", "electronegativity": 2.55, "ionizationEnergy": 941, "atomicRadius": 103, "group": 16, "period": 4, "block": "p", "type": "p"},
+            {"atomicNumber": 35, "symbol": "Br", "name": "Bromin", "atomicMass": "79.904", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p⁵", "electronegativity": 2.96, "ionizationEnergy": 1139.9, "atomicRadius": 94, "group": 17, "period": 4, "block": "p", "type": "halogen"},
+            {"atomicNumber": 36, "symbol": "Kr", "name": "Kripton", "atomicMass": "83.798(2)", "electronConfiguration": "[Ar] 3d¹⁰ 4s² 4p⁶", "electronegativity": 3, "ionizationEnergy": 1350.8, "atomicRadius": 88, "group": 18, "period": 4, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 37, "symbol": "Rb", "name": "Rubidium", "atomicMass": "85.4678(3)", "electronConfiguration": "[Kr] 5s¹", "electronegativity": 0.82, "ionizationEnergy": 403, "atomicRadius": 265, "group": 1, "period": 5, "block": "s", "type": "alkali"},
+            {"atomicNumber": 38, "symbol": "Sr", "name": "Stronsium", "atomicMass": "87.62(1)", "electronConfiguration": "[Kr] 5s²", "electronegativity": 0.95, "ionizationEnergy": 549.5, "atomicRadius": 219, "group": 2, "period": 5, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 39, "symbol": "Y", "name": "Itrium", "atomicMass": "88.90584(1)", "electronConfiguration": "[Kr] 4d¹ 5s²", "electronegativity": 1.22, "ionizationEnergy": 600, "atomicRadius": 212, "group": 3, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 40, "symbol": "Zr", "name": "Zirkonium", "atomicMass": "91.224(2)", "electronConfiguration": "[Kr] 4d² 5s²", "electronegativity": 1.33, "ionizationEnergy": 640.1, "atomicRadius": 206, "group": 4, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 41, "symbol": "Nb", "name": "Niobium", "atomicMass": "92.90637(1)", "electronConfiguration": "[Kr] 4d⁴ 5s¹", "electronegativity": 1.6, "ionizationEnergy": 652.1, "atomicRadius": 198, "group": 5, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 42, "symbol": "Mo", "name": "Molibdenum", "atomicMass": "95.95(1)", "electronConfiguration": "[Kr] 4d⁵ 5s¹", "electronegativity": 2.16, "ionizationEnergy": 684.3, "atomicRadius": 190, "group": 6, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 43, "symbol": "Tc", "name": "Teknesium", "atomicMass": "[98]", "electronConfiguration": "[Kr] 4d⁶ 5s¹", "electronegativity": 1.9, "ionizationEnergy": 702, "atomicRadius": 183, "group": 7, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 44, "symbol": "Ru", "name": "Rutenium", "atomicMass": "101.07(2)", "electronConfiguration": "[Kr] 4d⁷ 5s¹", "electronegativity": 2.2, "ionizationEnergy": 710.2, "atomicRadius": 178, "group": 8, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 45, "symbol": "Rh", "name": "Rodium", "atomicMass": "102.90550(2)", "electronConfiguration": "[Kr] 4d⁸ 5s¹", "electronegativity": 2.28, "ionizationEnergy": 719.7, "atomicRadius": 173, "group": 9, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 46, "symbol": "Pd", "name": "Paladium", "atomicMass": "106.42(1)", "electronConfiguration": "[Kr] 4d¹⁰", "electronegativity": 2.2, "ionizationEnergy": 804.4, "atomicRadius": 169, "group": 10, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 47, "symbol": "Ag", "name": "Perak", "atomicMass": "107.8682(2)", "electronConfiguration": "[Kr] 4d¹⁰ 5s¹", "electronegativity": 1.93, "ionizationEnergy": 731, "atomicRadius": 165, "group": 11, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 48, "symbol": "Cd", "name": "Kadmium", "atomicMass": "112.414(4)", "electronConfiguration": "[Kr] 4d¹⁰ 5s²", "electronegativity": 1.69, "ionizationEnergy": 867.8, "atomicRadius": 161, "group": 12, "period": 5, "block": "d", "type": "d"},
+            {"atomicNumber": 49, "symbol": "In", "name": "Indium", "atomicMass": "114.818(1)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p¹", "electronegativity": 1.78, "ionizationEnergy": 558.3, "atomicRadius": 156, "group": 13, "period": 5, "block": "p", "type": "p"},
+            {"atomicNumber": 50, "symbol": "Sn", "name": "Timah", "atomicMass": "118.710(7)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p²", "electronegativity": 1.96, "ionizationEnergy": 708.6, "atomicRadius": 145, "group": 14, "period": 5, "block": "p", "type": "p"},
+            {"atomicNumber": 51, "symbol": "Sb", "name": "Antimon", "atomicMass": "121.760(1)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p³", "electronegativity": 2.05, "ionizationEnergy": 834, "atomicRadius": 133, "group": 15, "period": 5, "block": "p", "type": "p"},
+            {"atomicNumber": 52, "symbol": "Te", "name": "Telurium", "atomicMass": "127.60(3)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p⁴", "electronegativity": 2.1, "ionizationEnergy": 869.3, "atomicRadius": 123, "group": 16, "period": 5, "block": "p", "type": "p"},
+            {"atomicNumber": 53, "symbol": "I", "name": "Iodin", "atomicMass": "126.90447(3)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p⁵", "electronegativity": 2.66, "ionizationEnergy": 1008.4, "atomicRadius": 115, "group": 17, "period": 5, "block": "p", "type": "halogen"},
+            {"atomicNumber": 54, "symbol": "Xe", "name": "Xenon", "atomicMass": "131.293(6)", "electronConfiguration": "[Kr] 4d¹⁰ 5s² 5p⁶", "electronegativity": 2.6, "ionizationEnergy": 1170.4, "atomicRadius": 108, "group": 18, "period": 5, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 55, "symbol": "Cs", "name": "Sesium", "atomicMass": "132.90545196(6)", "electronConfiguration": "[Xe] 6s¹", "electronegativity": 0.79, "ionizationEnergy": 375.7, "atomicRadius": 298, "group": 1, "period": 6, "block": "s", "type": "alkali"},
+            {"atomicNumber": 56, "symbol": "Ba", "name": "Barium", "atomicMass": "137.327(7)", "electronConfiguration": "[Xe] 6s²", "electronegativity": 0.89, "ionizationEnergy": 502.9, "atomicRadius": 253, "group": 2, "period": 6, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 57, "symbol": "La", "name": "Lantanum", "atomicMass": "138.90547(7)", "electronConfiguration": "[Xe] 5d¹ 6s²", "electronegativity": 1.1, "ionizationEnergy": 538.1, "atomicRadius": 207, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 58, "symbol": "Ce", "name": "Serium", "atomicMass": "140.116(1)", "electronConfiguration": "[Xe] 4f¹ 5d¹ 6s²", "electronegativity": 1.12, "ionizationEnergy": 534.4, "atomicRadius": 204, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 59, "symbol": "Pr", "name": "Praseodimium", "atomicMass": "140.90766(1)", "electronConfiguration": "[Xe] 4f³ 6s²", "electronegativity": 1.13, "ionizationEnergy": 527, "atomicRadius": 203, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 60, "symbol": "Nd", "name": "Neodimium", "atomicMass": "144.242(3)", "electronConfiguration": "[Xe] 4f⁴ 6s²", "electronegativity": 1.14, "ionizationEnergy": 533.1, "atomicRadius": 201, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 61, "symbol": "Pm", "name": "Prometium", "atomicMass": "[145]", "electronConfiguration": "[Xe] 4f⁵ 6s²", "electronegativity": 1.13, "ionizationEnergy": 540, "atomicRadius": 199, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 62, "symbol": "Sm", "name": "Samarium", "atomicMass": "150.36(2)", "electronConfiguration": "[Xe] 4f⁶ 6s²", "electronegativity": 1.17, "ionizationEnergy": 544.5, "atomicRadius": 198, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 63, "symbol": "Eu", "name": "Europium", "atomicMass": "151.964(1)", "electronConfiguration": "[Xe] 4f⁷ 6s²", "electronegativity": 1.2, "ionizationEnergy": 547.1, "atomicRadius": 198, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 64, "symbol": "Gd", "name": "Gadolinium", "atomicMass": "157.25(3)", "electronConfiguration": "[Xe] 4f⁷ 5d¹ 6s²", "electronegativity": 1.2, "ionizationEnergy": 593.4, "atomicRadius": 196, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 65, "symbol": "Tb", "name": "Terbium", "atomicMass": "158.92535(1)", "electronConfiguration": "[Xe] 4f⁹ 6s²", "electronegativity": 1.2, "ionizationEnergy": 565.8, "atomicRadius": 194, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 66, "symbol": "Dy", "name": "Disprosium", "atomicMass": "162.500(1)", "electronConfiguration": "[Xe] 4f¹⁰ 6s²", "electronegativity": 1.22, "ionizationEnergy": 573, "atomicRadius": 192, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 67, "symbol": "Ho", "name": "Holmium", "atomicMass": "164.93033(1)", "electronConfiguration": "[Xe] 4f¹¹ 6s²", "electronegativity": 1.23, "ionizationEnergy": 581, "atomicRadius": 192, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 68, "symbol": "Er", "name": "Erbium", "atomicMass": "167.259(3)", "electronConfiguration": "[Xe] 4f¹² 6s²", "electronegativity": 1.24, "ionizationEnergy": 589.3, "atomicRadius": 189, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 69, "symbol": "Tm", "name": "Tulium", "atomicMass": "168.93422(1)", "electronConfiguration": "[Xe] 4f¹³ 6s²", "electronegativity": 1.25, "ionizationEnergy": 596.7, "atomicRadius": 190, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 70, "symbol": "Yb", "name": "Iterbium", "atomicMass": "173.045(10)", "electronConfiguration": "[Xe] 4f¹⁴ 6s²", "electronegativity": 1.1, "ionizationEnergy": 603.4, "atomicRadius": 187, "group": null, "period": 6, "block": "f", "type": "f"},
+            {"atomicNumber": 71, "symbol": "Lu", "name": "Lutetium", "atomicMass": "174.9668(1)", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹ 6s²", "electronegativity": 1.27, "ionizationEnergy": 523.5, "atomicRadius": 187, "group": 3, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 72, "symbol": "Hf", "name": "Hafnium", "atomicMass": "178.49(2)", "electronConfiguration": "[Xe] 4f¹⁴ 5d² 6s²", "electronegativity": 1.3, "ionizationEnergy": 658.5, "atomicRadius": 208, "group": 4, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 73, "symbol": "Ta", "name": "Tantalum", "atomicMass": "180.94788(2)", "electronConfiguration": "[Xe] 4f¹⁴ 5d³ 6s²", "electronegativity": 1.5, "ionizationEnergy": 761, "atomicRadius": 200, "group": 5, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 74, "symbol": "W", "name": "Tungsten", "atomicMass": "183.84(1)", "electronConfiguration": "[Xe] 4f¹⁴ 5d⁴ 6s²", "electronegativity": 2.36, "ionizationEnergy": 770, "atomicRadius": 193, "group": 6, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 75, "symbol": "Re", "name": "Renium", "atomicMass": "186.207(1)", "electronConfiguration": "[Xe] 4f¹⁴ 5d⁵ 6s²", "electronegativity": 1.9, "ionizationEnergy": 760, "atomicRadius": 188, "group": 7, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 76, "symbol": "Os", "name": "Osmium", "atomicMass": "190.23(3)", "electronConfiguration": "[Xe] 4f¹⁴ 5d⁶ 6s²", "electronegativity": 2.2, "ionizationEnergy": 840, "atomicRadius": 185, "group": 8, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 77, "symbol": "Ir", "name": "Iridium", "atomicMass": "192.217(3)", "electronConfiguration": "[Xe] 4f¹⁴ 5d⁷ 6s²", "electronegativity": 2.2, "ionizationEnergy": 880, "atomicRadius": 180, "group": 9, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 78, "symbol": "Pt", "name": "Platina", "atomicMass": "195.084(9)", "electronConfiguration": "[Xe] 4f¹⁴ 5d⁹ 6s¹", "electronegativity": 2.28, "ionizationEnergy": 870, "atomicRadius": 177, "group": 10, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 79, "symbol": "Au", "name": "Emas", "atomicMass": "196.966569(5)", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s¹", "electronegativity": 2.54, "ionizationEnergy": 890.1, "atomicRadius": 174, "group": 11, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 80, "symbol": "Hg", "name": "Raksa", "atomicMass": "200.592(3)", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s²", "electronegativity": 2, "ionizationEnergy": 1007.1, "atomicRadius": 171, "group": 12, "period": 6, "block": "d", "type": "d"},
+            {"atomicNumber": 81, "symbol": "Tl", "name": "Talium", "atomicMass": "204.38", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹", "electronegativity": 1.62, "ionizationEnergy": 589.4, "atomicRadius": 156, "group": 13, "period": 6, "block": "p", "type": "p"},
+            {"atomicNumber": 82, "symbol": "Pb", "name": "Timbal", "atomicMass": "207.2(1)", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²", "electronegativity": 1.87, "ionizationEnergy": 715.6, "atomicRadius": 154, "group": 14, "period": 6, "block": "p", "type": "p"},
+            {"atomicNumber": 83, "symbol": "Bi", "name": "Bismut", "atomicMass": "208.98040(1)", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³", "electronegativity": 2.02, "ionizationEnergy": 703, "atomicRadius": 143, "group": 15, "period": 6, "block": "p", "type": "p"},
+            {"atomicNumber": 84, "symbol": "Po", "name": "Polonium", "atomicMass": "[209]", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴", "electronegativity": 2, "ionizationEnergy": 812.1, "atomicRadius": 135, "group": 16, "period": 6, "block": "p", "type": "p"},
+            {"atomicNumber": 85, "symbol": "At", "name": "Astatin", "atomicMass": "[210]", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵", "electronegativity": 2.2, "ionizationEnergy": 890, "atomicRadius": 127, "group": 17, "period": 6, "block": "p", "type": "halogen"},
+            {"atomicNumber": 86, "symbol": "Rn", "name": "Radon", "atomicMass": "[222]", "electronConfiguration": "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶", "electronegativity": 2.2, "ionizationEnergy": 1037, "atomicRadius": 120, "group": 18, "period": 6, "block": "p", "type": "noble-gas"},
+            {"atomicNumber": 87, "symbol": "Fr", "name": "Fransium", "atomicMass": "[223]", "electronConfiguration": "[Rn] 7s¹", "electronegativity": 0.7, "ionizationEnergy": 380, "atomicRadius": null, "group": 1, "period": 7, "block": "s", "type": "alkali"},
+            {"atomicNumber": 88, "symbol": "Ra", "name": "Radium", "atomicMass": "[226]", "electronConfiguration": "[Rn] 7s²", "electronegativity": 0.9, "ionizationEnergy": 509.3, "atomicRadius": null, "group": 2, "period": 7, "block": "s", "type": "alkaline-earth"},
+            {"atomicNumber": 89, "symbol": "Ac", "name": "Aktinium", "atomicMass": "[227]", "electronConfiguration": "[Rn] 6d¹ 7s²", "electronegativity": 1.1, "ionizationEnergy": 499, "atomicRadius": 215, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 90, "symbol": "Th", "name": "Torium", "atomicMass": "232.0377(4)", "electronConfiguration": "[Rn] 6d² 7s²", "electronegativity": 1.3, "ionizationEnergy": 587, "atomicRadius": 206, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 91, "symbol": "Pa", "name": "Protaktinium", "atomicMass": "231.03588(1)", "electronConfiguration": "[Rn] 5f² 6d¹ 7s²", "electronegativity": 1.5, "ionizationEnergy": 568, "atomicRadius": 200, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 92, "symbol": "U", "name": "Uranium", "atomicMass": "238.02891(3)", "electronConfiguration": "[Rn] 5f³ 6d¹ 7s²", "electronegativity": 1.38, "ionizationEnergy": 597.6, "atomicRadius": 196, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 93, "symbol": "Np", "name": "Neptunium", "atomicMass": "[237]", "electronConfiguration": "[Rn] 5f⁴ 6d¹ 7s²", "electronegativity": 1.36, "ionizationEnergy": 604.5, "atomicRadius": 190, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 94, "symbol": "Pu", "name": "Plutonium", "atomicMass": "[244]", "electronConfiguration": "[Rn] 5f⁶ 7s²", "electronegativity": 1.28, "ionizationEnergy": 584.7, "atomicRadius": 187, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 95, "symbol": "Am", "name": "Amerisium", "atomicMass": "[243]", "electronConfiguration": "[Rn] 5f⁷ 7s²", "electronegativity": 1.13, "ionizationEnergy": 578, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 96, "symbol": "Cm", "name": "Kurium", "atomicMass": "[247]", "electronConfiguration": "[Rn] 5f⁷ 6d¹ 7s²", "electronegativity": 1.28, "ionizationEnergy": 581, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 97, "symbol": "Bk", "name": "Berkelium", "atomicMass": "[247]", "electronConfiguration": "[Rn] 5f⁹ 7s²", "electronegativity": 1.3, "ionizationEnergy": 601, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 98, "symbol": "Cf", "name": "Kalifornium", "atomicMass": "[251]", "electronConfiguration": "[Rn] 5f¹⁰ 7s²", "electronegativity": 1.3, "ionizationEnergy": 608, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 99, "symbol": "Es", "name": "Einsteinium", "atomicMass": "[252]", "electronConfiguration": "[Rn] 5f¹¹ 7s²", "electronegativity": 1.3, "ionizationEnergy": 619, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 100, "symbol": "Fm", "name": "Fermium", "atomicMass": "[257]", "electronConfiguration": "[Rn] 5f¹² 7s²", "electronegativity": 1.3, "ionizationEnergy": 627, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 101, "symbol": "Md", "name": "Mendelevium", "atomicMass": "[258]", "electronConfiguration": "[Rn] 5f¹³ 7s²", "electronegativity": 1.3, "ionizationEnergy": 635, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 102, "symbol": "No", "name": "Nobelium", "atomicMass": "[259]", "electronConfiguration": "[Rn] 5f¹⁴ 7s²", "electronegativity": 1.3, "ionizationEnergy": 642, "atomicRadius": 180, "group": null, "period": 7, "block": "f", "type": "f"},
+            {"atomicNumber": 103, "symbol": "Lr", "name": "Lawrensium", "atomicMass": "[266]", "electronConfiguration": "[Rn] 5f¹⁴ 7s² 7p¹", "electronegativity": 1.3, "ionizationEnergy": 470, "atomicRadius": 180, "group": 3, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 104, "symbol": "Rf", "name": "Rutherfordium", "atomicMass": "[267]", "electronConfiguration": "[Rn] 5f¹⁴ 6d² 7s²", "electronegativity": null, "ionizationEnergy": 580, "atomicRadius": null, "group": 4, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 105, "symbol": "Db", "name": "Dubnium", "atomicMass": "[268]", "electronConfiguration": "[Rn] 5f¹⁴ 6d³ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 5, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 106, "symbol": "Sg", "name": "Seaborgium", "atomicMass": "[269]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁴ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 6, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 107, "symbol": "Bh", "name": "Bohrium", "atomicMass": "[270]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁵ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 7, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 108, "symbol": "Hs", "name": "Hassium", "atomicMass": "[277]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁶ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 8, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 109, "symbol": "Mt", "name": "Meitnerium", "atomicMass": "[278]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁷ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 9, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 110, "symbol": "Ds", "name": "Darmstadtium", "atomicMass": "[281]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁸ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 10, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 111, "symbol": "Rg", "name": "Roentgenium", "atomicMass": "[282]", "electronConfiguration": "[Rn] 5f¹⁴ 6d⁹ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 11, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 112, "symbol": "Cn", "name": "Kopernisium", "atomicMass": "[285]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 12, "period": 7, "block": "d", "type": "d"},
+            {"atomicNumber": 113, "symbol": "Nh", "name": "Nihonium", "atomicMass": "[286]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 13, "period": 7, "block": "p", "type": "p"},
+            {"atomicNumber": 114, "symbol": "Fl", "name": "Flerovium", "atomicMass": "[289]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 14, "period": 7, "block": "p", "type": "p"},
+            {"atomicNumber": 115, "symbol": "Mc", "name": "Moskovium", "atomicMass": "[290]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 15, "period": 7, "block": "p", "type": "p"},
+            {"atomicNumber": 116, "symbol": "Lv", "name": "Livermorium", "atomicMass": "[293]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 16, "period": 7, "block": "p", "type": "p"},
+            {"atomicNumber": 117, "symbol": "Ts", "name": "Tennessin", "atomicMass": "[294]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 17, "period": 7, "block": "p", "type": "halogen"},
+            {"atomicNumber": 118, "symbol": "Og", "name": "Oganesson", "atomicMass": "[294]", "electronConfiguration": "[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶", "electronegativity": null, "ionizationEnergy": null, "atomicRadius": null, "group": 18, "period": 7, "block": "p", "type": "noble-gas"}
+        ];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const periodicTableContainer = document.getElementById('periodic-table-container');
+            const elementModal = document.getElementById('element-modal');
+            const modalContent = document.getElementById('modal-content');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            
+            function renderPeriodicTable() {
+                periodicTableContainer.style.display = 'grid';
+                periodicTableContainer.style.gridTemplateColumns = 'repeat(18, minmax(0, 1fr))';
+                periodicTableContainer.style.gridTemplateRows = 'repeat(10, auto)';
+                periodicTableContainer.style.gap = '4px';
+                periodicTableContainer.innerHTML = '';
+
+                periodicTableData.forEach(el => {
+                    const cell = document.createElement('div');
+                    cell.className = `element-cell p-1 rounded-md cursor-pointer text-center bg-gray-50 flex flex-col justify-center items-center h-20 md:h-24 min-w-[4rem]`;
+                    
+                    if (el.block === 'f') {
+                        if (el.period === 6) { // Lantanida
+                            cell.style.gridRowStart = 9;
+                            cell.style.gridColumnStart = (el.atomicNumber - 57) + 3;
+                        } else { // Aktinida
+                            cell.style.gridRowStart = 10;
+                            cell.style.gridColumnStart = (el.atomicNumber - 89) + 3;
+                        }
+                    } else {
+                        cell.style.gridColumnStart = el.group;
+                        cell.style.gridRowStart = el.period;
+                    }
+
+                    cell.dataset.atomicNumber = el.atomicNumber;
+                    cell.dataset.block = el.block;
+                    cell.dataset.type = el.type;
+
+                    cell.innerHTML = `
+                        <div class="text-xs text-gray-500">${el.atomicNumber}</div>
+                        <div class="text-lg md:text-xl font-bold text-gray-800">${el.symbol}</div>
+                        <div class="text-xs hidden sm:block truncate">${el.name}</div>
+                    `;
+
+                    cell.addEventListener('click', () => showElementDetails(el.atomicNumber));
+                    periodicTableContainer.appendChild(cell);
+                });
+                
+                const lanthanideLabel = document.createElement('div');
+                lanthanideLabel.className = 'p-1 text-center text-xs bg-gray-100 rounded-md flex items-center justify-center';
+                lanthanideLabel.style.gridColumn = '3';
+                lanthanideLabel.style.gridRow = '6';
+                lanthanideLabel.innerHTML = `<span class="hidden sm:inline">57-71</span><span class="sm:hidden">*</span>`;
+                periodicTableContainer.appendChild(lanthanideLabel);
+                
+                const actinideLabel = document.createElement('div');
+                actinideLabel.className = 'p-1 text-center text-xs bg-gray-100 rounded-md flex items-center justify-center';
+                actinideLabel.style.gridColumn = '3';
+                actinideLabel.style.gridRow = '7';
+                actinideLabel.innerHTML = `<span class="hidden sm:inline">89-103</span><span class="sm:hidden">**</span>`;
+                periodicTableContainer.appendChild(actinideLabel);
+
+                const spacer = document.createElement('div');
+                spacer.style.gridRow = '8';
+                spacer.style.gridColumn = '1 / -1';
+                spacer.className = 'h-4';
+                periodicTableContainer.appendChild(spacer);
+            }
+
+            function showElementDetails(atomicNumber) {
+                const el = periodicTableData.find(e => e.atomicNumber === atomicNumber);
+                if (!el) return;
+                modalContent.innerHTML = `
+                    <div class="text-center">
+                        <p class="text-sm text-gray-500">${el.atomicNumber}</p>
+                        <h2 class="text-4xl font-bold text-gray-900">${el.symbol}</h2>
+                        <h3 class="text-xl font-semibold text-gray-800">${el.name}</h3>
+                        <p class="text-sm text-gray-600 mt-1">Massa Atom: ${el.atomicMass}</p>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-200 text-sm">
+                        <p><strong class="font-medium text-gray-700">Konfigurasi Elektron:</strong> <span class="text-gray-600">${el.electronConfiguration}</span></p>
+                        <p><strong class="font-medium text-gray-700">Blok:</strong> <span class="text-gray-600 uppercase">${el.block}</span></p>
+                        <p><strong class="font-medium text-gray-700">Periode:</strong> <span class="text-gray-600">${el.period}</span>, <strong class="font-medium text-gray-700">Golongan:</strong> <span class="text-gray-600">${el.group || 'N/A'}</span></p>
+                    </div>
+                `;
+                elementModal.classList.remove('hidden');
+            }
+            
+            closeModalBtn.addEventListener('click', () => elementModal.classList.add('hidden'));
+            elementModal.addEventListener('click', (e) => {
+                if(e.target === elementModal) elementModal.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const filter = button.dataset.filter;
+                    document.querySelectorAll('.element-cell').forEach(cell => {
+                        cell.classList.remove('highlight-s', 'highlight-p', 'highlight-d', 'highlight-f', 'highlight-alkali', 'highlight-alkaline-earth', 'highlight-halogen', 'highlight-noble-gas', 'opacity-25');
+                        if (filter === 'all') {
+                            cell.classList.remove('opacity-25');
+                        } else if (cell.dataset.block === filter || cell.dataset.type === filter) {
+                            cell.classList.add(`highlight-${filter}`);
+                        } else {
+                            cell.classList.add('opacity-25');
+                        }
+                    });
+                });
+            });
+
+            renderPeriodicTable();
+
+            const showAnswerBtn = document.getElementById('show-answer-btn');
+            const answerContainer = document.getElementById('answer-container');
+            showAnswerBtn.addEventListener('click', () => {
+                answerContainer.classList.toggle('hidden');
+                showAnswerBtn.textContent = answerContainer.classList.contains('hidden') ? 'Tampilkan Jawaban' : 'Sembunyikan Jawaban';
+            });
+            
+            const tabs = document.querySelectorAll('.tab-btn');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('border-[#81b29a]', 'text-[#81b29a]'));
+                    tab.classList.add('border-[#81b29a]', 'text-[#81b29a]');
+                    tabPanes.forEach(pane => pane.classList.add('hidden'));
+                    document.getElementById(tab.dataset.tab + '-content').classList.remove('hidden');
+                });
+            });
+            tabs[0].click();
+            
+            const sejarahContent = document.getElementById('sejarah-content');
+            sejarahContent.innerHTML = `
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Dari Ide Sederhana hingga Karya Genius</h3>
+                <div class="space-y-4">
+                    <p><strong>Johann Döbereiner (1829):</strong> Mengelompokkan unsur dalam "Triade". Sifat unsur tengah merupakan rata-rata dari dua unsur lainnya.</p>
+                    <p><strong>John Newlands (1864):</strong> "Hukum Oktaf". Sifat unsur berulang setiap 8 unsur, seperti tangga nada musik.</p>
+                    <p><strong>Dmitri Mendeleev (1869):</strong> Bapak Sistem Periodik! Mengurutkan unsur berdasarkan kenaikan massa atom dan berani mengosongkan tempat untuk unsur yang belum ditemukan.</p>
+                    <p><strong>Henry Moseley (1913):</strong> Koreksi Krusial! Mengurutkan unsur berdasarkan kenaikan NOMOR ATOM (jumlah proton), yang menjadi dasar tabel modern.</p>
+                </div>
+            `;
+
+            const konfigurasiContent = document.getElementById('konfigurasi-content');
+            konfigurasiContent.innerHTML = `
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">"DNA" atau "Sidik Jari" Unsur</h3>
+                <p class="mb-4">Konfigurasi elektron adalah susunan elektron dalam orbital atom. Pengisiannya mengikuti tiga aturan utama:</p>
+                <ul class="list-disc list-inside space-y-2">
+                    <li><strong>Prinsip Aufbau:</strong> Elektron mengisi orbital dari tingkat energi terendah ke tertinggi.</li>
+                    <li><strong>Aturan Hund:</strong> Elektron mengisi satu per satu orbital dengan spin yang sama sebelum berpasangan.</li>
+                    <li><strong>Larangan Pauli:</strong> Tidak boleh ada dua elektron dalam satu atom yang memiliki 4 bilangan kuantum yang sama.</li>
+                </ul>
+                <div class="mt-4 p-4 bg-gray-50 rounded-md">
+                    <p class="font-medium">Contoh: Natrium (Na, Z=11)</p>
+                    <p class="font-mono text-sm mt-2">1s² 2s² 2p⁶ 3s¹</p>
+                    <p class="font-medium mt-2">Penulisan Singkat:</p>
+                    <p class="font-mono text-sm mt-2">[Ne] 3s¹</p>
+                </div>
+            `;
+            
+            const hubunganContent = document.getElementById('hubungan-content');
+            hubunganContent.innerHTML = `
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Konfigurasi Menentukan "Koordinat" Unsur</h3>
+                <p class="mb-4">Posisi suatu unsur dalam tabel periodik bukanlah kebetulan, melainkan ditentukan langsung oleh konfigurasi elektronnya.</p>
+                <div class="space-y-2">
+                    <p><strong class="font-medium">NOMOR PERIODE</strong> = Kulit valensi terbesar (n).</p>
+                    <p><strong class="font-medium">NOMOR GOLONGAN</strong> = Ditentukan oleh jumlah elektron valensi & subkulit terakhir.</p>
+                </div>
+                 <div class="mt-4 p-4 bg-gray-50 rounded-md">
+                    <p class="font-medium">Contoh: Magnesium (Mg, Z=12) dengan konfigurasi [Ne] <strong>3</strong>s²</p>
+                    <ul class="list-disc list-inside mt-2 text-sm">
+                        <li>Kulit terluar (n) = <strong>3</strong> → <strong>PERIODE 3</strong></li>
+                        <li>Elektron valensi = <strong>2</strong> → <strong>GOLONGAN IIA</strong></li>
+                    </ul>
+                </div>
+            `;
+            
+            const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            let trendsChart;
+            const trendSelect = document.getElementById('trend-select');
+            const groupPeriodSelect = document.getElementById('group-period-select');
+
+            function updateChart() {
+                const selectedTrend = trendSelect.value;
+                const selectedGroupPeriod = groupPeriodSelect.value;
+                const [type, value] = selectedGroupPeriod.split('-');
+                
+                let data, labels, label;
+
+                if (type === 'period') {
+                    data = periodicTableData
+                        .filter(el => el.period == value && el[selectedTrend] !== null && el.block !== 'f')
+                        .sort((a,b) => a.group - b.group);
+                    label = `Periode ${value}`;
+                } else {
+                    data = periodicTableData
+                        .filter(el => el.group == value && el[selectedTrend] !== null)
+                        .sort((a,b) => a.period - b.period);
+                    label = `Golongan ${value}`;
+                }
+
+                labels = data.map(el => el.symbol);
+                const chartData = data.map(el => el[selectedTrend]);
+                
+                let yAxisLabel = '';
+                if(selectedTrend === 'atomicRadius') yAxisLabel = 'Jari-jari Atom (pm)';
+                if(selectedTrend === 'ionizationEnergy') yAxisLabel = 'Energi Ionisasi (kJ/mol)';
+                if(selectedTrend === 'electronegativity') yAxisLabel = 'Keelektronegatifan (Pauling)';
+
+                if (trendsChart) {
+                    trendsChart.destroy();
+                }
+
+                trendsChart = new Chart(trendsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: yAxisLabel,
+                            data: chartData,
+                            backgroundColor: 'rgba(129, 178, 154, 0.6)',
+                            borderColor: 'rgba(129, 178, 154, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                title: { display: true, text: yAxisLabel }
+                            },
+                            x: {
+                                title: { display: true, text: `Unsur pada ${label}` }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            title: {
+                                display: true,
+                                text: `Tren ${yAxisLabel.split(' ')[0]} ${yAxisLabel.split(' ')[1]} pada ${label}`
+                            }
+                        }
+                    }
+                });
+            }
+
+            function populateGroupPeriodSelect() {
+                groupPeriodSelect.innerHTML = '';
+                const periods = [...new Set(periodicTableData.map(item => item.period))].sort((a,b) => a-b);
+                periods.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = `period-${p}`;
+                    option.textContent = `Periode ${p}`;
+                    groupPeriodSelect.appendChild(option);
+                });
+                const groups = [...new Set(periodicTableData.map(item => item.group).filter(g => g !== null))].sort((a,b) => a-b);
+                groups.forEach(g => {
+                    const option = document.createElement('option');
+                    option.value = `group-${g}`;
+                    option.textContent = `Golongan ${g}`;
+                    groupPeriodSelect.appendChild(option);
+                });
+                groupPeriodSelect.value = 'period-3';
+            }
+
+            trendSelect.addEventListener('change', updateChart);
+            groupPeriodSelect.addEventListener('change', updateChart);
+
+            populateGroupPeriodSelect();
+            updateChart();
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('main section');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 70) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+            navLinks[0].classList.add('active');
+        });
+    </script>
+</body>
+</html>
